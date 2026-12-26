@@ -1,0 +1,31 @@
+// HC-SR04 parking sensor. Change pins to match your wiring.
+const int TRIG = 9, ECHO = 10, BUZZER = 6, LED = 7, SWITCH = 2;
+
+void setup() {
+  pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT);
+  pinMode(BUZZER, OUTPUT); pinMode(LED, OUTPUT);
+  pinMode(SWITCH, INPUT_PULLUP);   // switch to GND turns the system on
+  Serial.begin(9600);
+}
+
+long distanceCm() {
+  digitalWrite(TRIG, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long us = pulseIn(ECHO, HIGH, 30000);
+  return us == 0 ? -1 : us / 58;
+}
+
+void beep(int gap) {
+  digitalWrite(LED, HIGH); tone(BUZZER, 1000); delay(80);
+  digitalWrite(LED, LOW);  noTone(BUZZER);     delay(gap);
+}
+
+void loop() {
+  if (digitalRead(SWITCH) == HIGH) { noTone(BUZZER); digitalWrite(LED, LOW); return; }
+  long d = distanceCm();
+  Serial.println(d);
+  if (d < 0 || d > 100) { delay(100); return; }
+  if (d <= 10) { digitalWrite(LED, HIGH); tone(BUZZER, 1500); delay(100); }
+  else beep(map(d, 11, 100, 50, 600));   // closer = faster beeps
+}
